@@ -1,0 +1,11 @@
+{
+  "niche": "حقائق علمية وتاريخية غريبة ومذهلة",
+  "language": "ar-EG",
+  "voice": "ar-EG-ShakirNeural",
+  "num_scenes": 5,
+  "video_width": 1080,
+  "video_height": 1920,
+  "fps": 30,
+  "upload_youtube": true,
+  "upload_facebook": false
+}
