@@ -1,0 +1,62 @@
+name: Viral AI Video Factory
+
+on:
+  schedule:
+    # يعمل 5 مرات يومياً بتوقيت القاهرة (UTC+2): 10ص، 1ظ، 4ع، 7م، 10م
+    - cron: '0 8,11,14,17,20 * * *'
+  workflow_dispatch: # لتشغيله يدوياً في أي وقت من الموبايل أو الكمبيوتر
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-upload:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install FFmpeg and Arabic Fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Viral AI System
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+        run: |
+          python main.py
+
+      - name: Save generated video as artifact (backup)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: latest-viral-video
+          path: |
+            output/*.mp4
+            output/caption.txt
+          retention-days: 3
+
+      - name: Update video history
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "Viral AI Bot"
+          git add history.json
+          git diff --quiet && git diff --staged --quiet || git commit -m "Update generated video history"
+          git push
